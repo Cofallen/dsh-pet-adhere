@@ -15,10 +15,16 @@ import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 
+type WindowRecord = {
+  loaded?: { file: string };
+  options: { type?: string; focusable: boolean };
+};
+
 /** 替身 electron：任意未实现的方法都当空函数，避免逐个补齐。 */
-function createFakeElectron(created: Array<{ loaded?: { file: string } }>): unknown {
+function createFakeElectron(created: WindowRecord[]): unknown {
   const noop = (): void => {};
-  const makeWindow = (): unknown => {
+  const makeWindow = (options: WindowRecord['options']): unknown => {
+    const record: WindowRecord = { options };
     const win = {
       id: created.length + 1,
       loadFile: async (file: string) => {
@@ -30,7 +36,6 @@ function createFakeElectron(created: Array<{ loaded?: { file: string } }>): unkn
       getContentBounds: () => ({ x: 0, y: 0, width: 640, height: 360 }),
       webContents: new Proxy({ executeJavaScript: async () => ({}) }, { get: () => noop }),
     };
-    const record = win as unknown as { loaded?: { file: string } };
     created.push(record);
     return new Proxy(win, { get: (target, prop) => (prop in target ? target[prop as keyof typeof target] : noop) });
   };
@@ -51,8 +56,8 @@ function createFakeElectron(created: Array<{ loaded?: { file: string } }>): unkn
       dock: { hide: noop },
     },
     BrowserWindow: Object.assign(
-      function BrowserWindow() {
-        return makeWindow();
+      function BrowserWindow(options: WindowRecord['options']) {
+        return makeWindow(options);
       },
       { fromWebContents: () => null, getAllWindows: () => [] },
     ),
@@ -77,7 +82,7 @@ function createFakeElectron(created: Array<{ loaded?: { file: string } }>): unkn
 }
 
 test('给定一只宠物：主进程会建窗，并加载存在的 index.html', async () => {
-  const created: Array<{ loaded?: { file: string } }> = [];
+  const created: WindowRecord[] = [];
   const originalLoad = (Module as unknown as { _load: (...args: unknown[]) => unknown })._load;
   const originalSetInterval = globalThis.setInterval;
   const originalFetch = globalThis.fetch;
@@ -111,6 +116,8 @@ test('给定一只宠物：主进程会建窗，并加载存在的 index.html', 
   }
 
   assert.equal(created.length, 1, '一只宠物必须建出一个窗口（0 个就是桌面上什么都没有）');
+  assert.equal(created[0]?.options.type, process.platform === 'linux' ? 'utility' : undefined);
+  assert.equal(created[0]?.options.focusable, true);
   const loaded = created[0]?.loaded;
   assert.ok(loaded, '窗口必须调用 loadFile（否则窗口是空的）');
   assert.match(loaded.file, /index\.html$/, '加载的必须是渲染端页面');

@@ -26,7 +26,7 @@ DeepSeek Harness 的独立桌宠插件，基于 [PC2005-cloud/dsh-pet v0.4.3](ht
 从打包产物安装并重开对应的 DSH 进程。
 
 ```bash
-dsh plugin --profile web add /path/to/dsh-pet-desktop-only-0.1.2.tgz
+dsh plugin --profile web add /path/to/dsh-pet-desktop-only-0.1.3.tgz
 ```
 
 ## 构建与提交

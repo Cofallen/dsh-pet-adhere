@@ -201,6 +201,8 @@ function createWindows({
       frame: false,
       alwaysOnTop: true,
       skipTaskbar: true,
+      // X11 的工具窗口由窗口管理器从任务栏和活动应用中排除，仍可聚焦输入。
+      ...(process.platform === 'linux' ? { type: 'utility' } : {}),
       // 任务栏按钮万一还是冒出来（唤醒后重建），至少显示宠物图标而不是 Electron 默认原子图
       icon: path.join(helperDir, '..', '..', 'assets', 'logo.png'),
       resizable: false,
