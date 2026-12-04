@@ -143,16 +143,12 @@ export async function handleInteractionRoutes(deps: PetRouteDeps, input: RouteIn
       // 实际生效的时长与联动开关，调用方不用自己猜缺省是多少。
       // 配图两种形态二选一（判定层保证）：url 形态写 url，名称形态写池内规范名，都没有则纯文本。
       const pic = d.url !== undefined ? { url: d.url } : d.image !== undefined ? { image: d.image } : {};
-      // 与手动碎碎念同一口径：调用方用 ?surface= 明说了「我希望这句显示在哪一端」，就由那一端念；
-      // both / any 不足以指定一端，留空不写（消费端据此不念）。
-      const want = normalizeSurface(url.searchParams.get('surface'));
-      const voiceTo = want === null ? undefined : voiceTargetOfSurface(want);
+      // 第三方投喂只显示文字、配图和动作，由调用者指定的显示端不会触发语音合成。
       state.writePet(d.petId, 'say', {
         text: d.text,
         ...pic,
         duration: d.duration,
         anim: d.anim,
-        ...(voiceTo ? { voiceTo } : {}),
       });
       return okResult({ ok: true });
     } catch (e) {

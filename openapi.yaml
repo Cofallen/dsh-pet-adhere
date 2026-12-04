@@ -413,7 +413,7 @@ paths:
       summary: 第三方投喂——把外部给定的文本写进气泡
       description: |
         与 `POST /whisper` 的分工：**这个端点不生成内容**，调用方自己给文本，宿主只负责搬运
-        并显示。宿主侧其他插件（例如"女仆"巡检插件想在巡检完替主人说一句）用它把文本送进
+        并显示。投喂内容以气泡显示，不发起语音合成。宿主侧其他插件（例如"女仆"巡检插件想在巡检完替主人说一句）用它把文本送进
         桌宠气泡，桌宠就成了那套人格的实体。
 
         文本写进 `pets.<id>.say` —— 与碎碎念、对话回复**同一个叶子**，因此浏览器与桌面两端
@@ -4118,12 +4118,9 @@ components:
           type: string
           enum: [web, desktop]
           description: |
-            **这一句该由哪一端念**。两条取值规则：
-            路由上带 `?surface=` 的（`POST /whisper`、`POST /broadcast`）用请求面——`surface=web` / `desktop`
-            原样落地，`both` / `any` 不足以指定一端，退回第二条；其余来源（周期碎碎念、待办提醒、对话回复、
-            `/chat` 命令）按 `display` 推导：含 `desktop` 就写 `desktop`，只在网页显示才写 `web`——
-            桌面端只要 helper 在跑就一定有窗口，网页端随时可能被关掉。
-            缺省 = 谁都不念。消费端按自己所在的一端比对：不匹配就只弹气泡、不出声；同一端有多个页面时各自比对。
+            由哪一端播报主动生成的内容。`POST /whisper` 优先使用明确的请求面 `web` 或 `desktop`，
+            其他手动碎碎念与对话回复按宠物显示位置决定，优先桌面。待办提醒与第三方投喂只显示气泡。
+            消费端只会播报明确指向自己所在一端的内容。
 
     SayClear:
       type: object
@@ -4324,13 +4321,11 @@ components:
         voiceWhisperEnabled:
           type: boolean
           description: |
-            周期碎碎念要不要念出来（全局默认）。受 `voiceEnabled` 总开关约束：总开关关掉时本项不生效。
-            设置页「语音播报」卡里的「碎碎念播报」开关写的就是它。缺失默认 `false`。
+            旧版本字段，保留配置读写兼容。当前版本仅在手动触发时生成碎碎念。
         voiceTodoEnabled:
           type: boolean
           description: |
-            待办提醒要不要念出来（全局默认）。同样受 `voiceEnabled` 总开关约束。
-            设置页「语音播报」卡里的「待办播报」开关写的就是它。缺失默认 `false`。
+            旧版本字段，保留配置读写兼容。当前版本的待办提醒显示文字气泡。
         chatMemoryRounds:
           type: integer
           minimum: 0
