@@ -67,6 +67,12 @@ Object.assign(PetSprite.prototype, {
 
   positionDockBubble() {
     const isWork = this.bubbleSlot === 'work' && !this.todoOpen;
+    const dockTail = !isWork && !this.todoOpen ? this.dock?.edge : null;
+    if (dockTail) this.bubble.dataset.dockTail = dockTail;
+    else {
+      delete this.bubble.dataset.dockTail;
+      this.bubble.style.removeProperty('--dock-tail-y');
+    }
     const area =
       this.dock?.area ?? (isWork && S.resolveRect(WORK_AREAS, this.pos.x + this.halfW, this.pos.y + this.halfH));
     if (!area) {
@@ -103,6 +109,10 @@ Object.assign(PetSprite.prototype, {
     const centerY = Math.max(areaTop + halfH, Math.min(y, areaBottom - halfH));
     this.bubble.style.left = centerX + 'px';
     this.bubble.style.bottom = this.height - centerY - halfH + 'px';
+    if (dockTail) {
+      // 气泡被工作区边缘压低或抬高时，尖头仍对准旋转后的角色命中区。
+      this.bubble.style.setProperty('--dock-tail-y', this.dock.hit.y - (centerY - halfH) + 'px');
+    }
   },
 
   renderBubble() {
@@ -177,7 +187,16 @@ Object.assign(PetSprite.prototype, {
       this.bubble.append(panelElement('div', 'pet-bub-row', this.clickText));
     } else if (slot === 'whisper') {
       // 配图（shared 生成的 <img> + 共用样式）：先看图再读话
-      if (whisperImg) this.bubble.appendChild(whisperImg);
+      if (whisperImg) {
+        whisperImg.addEventListener(
+          'load',
+          () => {
+            if (this.dock && whisperImg.parentElement === this.bubble) this.positionDockBubble();
+          },
+          { once: true },
+        );
+        this.bubble.appendChild(whisperImg);
+      }
       const line = document.createElement('div');
       line.className = 'pet-bub-row';
       line.textContent = this.whisperView[0]?.text ?? '';

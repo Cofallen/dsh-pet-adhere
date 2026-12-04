@@ -1,6 +1,6 @@
 {
   "name": "dsh-pet-desktop-only",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness 全局桌宠，支持侧边吸附、工作步骤、对话记录和动作倍率设置。",
   "icon": "assets/logo.png",
   "keywords": [

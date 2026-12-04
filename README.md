@@ -2,9 +2,12 @@
 
 DeepSeek Harness 的独立桌宠插件，基于 [PC2005-cloud/dsh-pet v0.4.3](https://github.com/PC2005-cloud/dsh-pet/tree/v0.4.3)。桌宠置顶显示，切换应用或最小化 DSH 后仍可见。
 
-- 拖动时切换到悬空动画。松手原地落位，角色轮廓接近左右边缘时旋转 45° 吸附，收起部分身体。
-- 单击播放回应动画和台词，双击切换台词。右键可打开设置和对话记录。
-- 工作气泡显示当前步骤和近期进度，可展开工作详情。设置支持动作倍率、工作气泡开关和字体大小。
+## 改进重点
+
+- **桌面吸附**。拖动时切换到悬空动画，松手原地落位。角色轮廓距屏幕左右可用边缘 20 像素以内时，旋转 45° 吸附，收起部分身体。吸附时，表情包气泡的尖头会转向角色。
+- **DSH 工作过程提示**。桌面气泡实时显示「第 N 步 · 具体动作」及最近几步。「详情」可查看这轮工作进展和回复，有对应会话时可以直接打开 DSH。
+
+单击播放回应动画和台词，双击切换台词。右键可打开设置和对话记录，设置支持动作倍率、工作气泡开关和文字放大。
 
 ## 安装
 
@@ -15,7 +18,7 @@ DeepSeek Harness 的独立桌宠插件，基于 [PC2005-cloud/dsh-pet v0.4.3](ht
 从打包产物安装并重开对应的 DSH 进程。
 
 ```bash
-dsh plugin --profile web add /path/to/dsh-pet-desktop-only-0.1.0.tgz
+dsh plugin --profile web add /path/to/dsh-pet-desktop-only-0.1.1.tgz
 ```
 
 ## 构建与提交
@@ -34,7 +37,17 @@ npm pack
 dsh plugin --profile web add 'github:OWNER/dsh-pet-desktop-only#COMMIT'
 ```
 
-将此独立仓库公开到 GitHub 后，添加 `dsh-plugin` Topic，并在 [DeepSeek Harness Community Registry 提交页](https://plugin.dshdesk.com/publish) 填入仓库地址。DSH 的「发现」页支持添加[社区插件索引](https://plugin.dshdesk.com/data/plugin-index.json)。[DSH 官方插件安装规范](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
+### 提交到社区插件目录
+
+1. 在 GitHub 新建一个空白公开仓库，将本仓库的 `main` 和版本标签推送过去。收录规则要求仓库独立、公开且未归档，并在仓库首页的 **About → Topics** 加上 `dsh-plugin`。[社区目录收录规则](https://plugin.dshdesk.com/policy)
+2. 在社区目录的提交页填入 `OWNER/dsh-pet-desktop-only`，点击「检查仓库」。预检会检查 Topic、根目录 `package.json` 的 `dsh.bundle` 和 YAML 挂载声明。[社区目录提交页](https://plugin.dshdesk.com/publish)
+3. 填写 GitHub 用户名和插件简介，确认后点击「提交审核」。提交记录会公开为 GitHub Issue，可在其中跟进审核进度。[提交与审核流程](https://plugin.dshdesk.com/publish)
+
+插件简介可使用以下文案。
+
+> DeepSeek Harness 全局桌宠，支持左右边缘吸附。桌面气泡实时显示 DSH 当前步骤和近期进展，可展开详情并打开对应会话。基于 PC2005-cloud/dsh-pet。
+
+DSH 的「发现」页可添加社区目录的索引。DSH 官方文档说明「发现」页读取用户自行添加的索引。[社区索引](https://plugin.dshdesk.com/data/plugin-index.json) · [DSH 官方索引文档](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/plugin-market-bundle/README.md#known-limitations-and-deferred-work)
 
 ## 上游与授权
 
