@@ -276,9 +276,9 @@ Object.assign(PetSprite.prototype, {
     const width = maxX - minX;
     const height = maxY - minY;
     const scale = Math.min(1, area.width / width, area.height / height);
-    // 默认角色的发梢与白龙娘右吸附的左轮廓对齐，预留约 8px（520px 画布）。
-    const outlineAlignment = this.animations.idle[0] === '待机呼吸休闲' ? this.size * 0.015 : 0;
-    const visibleWidth = Math.min(width, width * DESKTOP_DOCK_EXPOSURE + outlineAlignment) * scale;
+    // 默认角色左右吸附时分别给脸留一点余量，左边多留一些。
+    const faceClearance = this.animations.idle[0] === '待机呼吸休闲' ? this.size * (left ? 0.035 : 0.025) : 0;
+    const visibleWidth = Math.min(width, width * DESKTOP_DOCK_EXPOSURE + faceClearance) * scale;
     const edgeX = left ? area.x : area.x + area.width;
     const centerX = left ? edgeX + visibleWidth - maxX * scale : edgeX - visibleWidth - minX * scale;
     const normalY = this.pos.y + this.halfH + this.bottomPad;
