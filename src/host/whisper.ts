@@ -27,12 +27,6 @@ const TIMEOUT_MS = 30_000;
 /** 碎碎念指令：纯文本（没有配图时的原样请求）。 */
 const USER_TEXT = '随便说一句日常碎碎念，一句就好，20 字以内。';
 
-/** 梦话指令：睡觉期间嘟囔一句。与碎碎念指令同属「功能指令」，不进配置（配置里只有人设）。 */
-const SLEEP_TALK_TEXT = '你正在睡觉，随便嘟囔一句梦话，一句就好，20 字以内；含糊、半梦半醒，不要清醒地回应任何人。';
-
-/** 梦话指令的对外出口：调用方传进 generateWhisper 的 instruction，避免再抄一份文案。 */
-export const SLEEP_TALK_INSTRUCTION = SLEEP_TALK_TEXT;
-
 /**
  * 碎碎念指令：带表情包时要求模型配合作画说一句。
  *
@@ -60,14 +54,12 @@ export interface WhisperRequest {
   meme?: { name: string; desc: string };
   /** 条目单独指定的模型（whisperModel）；缺省 / 留空 = 只用当前对话的模型。 */
   preferred?: ModelRef;
-  /** 功能指令（梦话传 SLEEP_TALK_INSTRUCTION）；缺省 = 碎碎念指令。 */
-  instruction?: string;
 }
 
 /**
  * 用指定（或当前对话的）provider/model 生成一句话。
  * @param ctx - 宿主上下文（注入 agentDefaultModel / llm）。
- * @param request - 人设、可选配图、可选模型与指令。
+ * @param request - 人设、可选配图与可选模型。
  * @returns 生成的文本（+ 配图），或结构化失败（provider 缺失 / 生成错误）。
  */
 export async function generateWhisper(
@@ -122,9 +114,7 @@ async function generateWith(
     sessionId: PET_CALL_IDENTITY,
     messages: [
       createUserMessage({
-        content: [
-          { type: 'text', text: request.instruction ?? (request.meme ? userTextWithMeme(request.meme) : USER_TEXT) },
-        ],
+        content: [{ type: 'text', text: request.meme ? userTextWithMeme(request.meme) : USER_TEXT }],
         source: { kind: 'user' },
       }),
     ],

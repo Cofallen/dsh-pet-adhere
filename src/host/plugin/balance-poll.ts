@@ -1,5 +1,5 @@
 /**
- * 余额拉取与周期换算：按配置取周期、刷新余额并写进轮询快照。
+ * 按需查询余额并写进轮询快照。
  *
  * 不实现各服务商的取数协议（归 ./balance/providers）。
  * 依赖由 apply 显式传入（见输入类型），模块内不读全局、不建单例。
@@ -15,7 +15,7 @@ import type { ChatMemory } from './chat-memory.ts';
 import type { HostSetup } from './setup.ts';
 import type { HostContext } from './context.ts';
 
-/** 余额与周期的输入：装配期对象与更早的工厂。 */
+/** 余额查询的输入：装配期对象与更早的工厂。 */
 export type BalancePollInput = {
   /** 宿主上下文（apply 收到的那一个）。 */
   ctx: HostContext;
@@ -26,27 +26,12 @@ export type BalancePollInput = {
   Pick<HostSetup, 'state'>;
 
 /**
- * 创建余额与周期。
+ * 创建余额查询。
  */
 export function createBalancePoll(deps: BalancePollInput) {
   const { ctx, configPaths, getActivePetId, log, state, standaloneAiBalance } = deps;
   /** 当前生效宠物列表：成品配置拍平（合并器已保证 id 唯一、字段填满），命令与桌面模式共用。 */
   const effectivePetList = (): Record<string, unknown>[] => flattenPetList(readAllConfig(configPaths));
-
-  /** 余额刷新周期（秒）：成品 main 条目的 eventsRefreshSec.balance（合并器已填默认；非法兜底 1800） */
-  const balancePeriodSec = (cfg: Record<string, Record<string, unknown>>): number => {
-    const ers = cfg.main?.eventsRefreshSec as Record<string, unknown> | undefined;
-    const n = Number(ers?.balance);
-    return Number.isFinite(n) && n > 0 ? n : 1800;
-  };
-
-  /** 碎碎念周期（秒）：该宠物所属条目的 eventsRefreshSec.whisper（合并器已填默认；非法兜底 300）。
-   *  收已解析的条目配置：唯一调用方是周期调度，它的 petId 就是从同一份 cfg 拍平出来的。 */
-  const whisperPeriodSec = (conf: Record<string, unknown>): number => {
-    const ers = conf.eventsRefreshSec as Record<string, unknown> | undefined;
-    const n = Number(ers?.whisper);
-    return Number.isFinite(n) && n > 0 ? n : 300;
-  };
 
   /**
    * 账号服务要求的调用方身份（`AccountClientMetadata`）：只影响请求来源标识与服务端本地化文案，
@@ -139,7 +124,7 @@ export function createBalancePoll(deps: BalancePollInput) {
     const n = String(pet.name ?? '').trim();
     return n || String(pet.id ?? '');
   };
-  return { effectivePetList, balancePeriodSec, whisperPeriodSec, refreshBalance, resolveActivePetId, petDisplayName };
+  return { effectivePetList, refreshBalance, resolveActivePetId, petDisplayName };
 }
-/** 余额与周期的产出（供下游工厂按需 Pick）。 */
+/** 余额查询的产出（供下游工厂按需 Pick）。 */
 export type BalancePoll = ReturnType<typeof createBalancePoll>;

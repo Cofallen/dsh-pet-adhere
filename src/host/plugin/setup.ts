@@ -20,7 +20,6 @@ import { PlaybackStore } from '../playback.ts';
 import { resolveAsset } from '../http.ts';
 import { PollStateStore } from '../state.ts';
 import { WorkStatusStore } from '../work-status.ts';
-import type { StandaloneWhisperPolicy } from '../whisper-policy.ts';
 
 /** 装配期需要的宿主上下文：只有 logger / effect / provide 三处能力。 */
 export interface HostSetupContext {
@@ -60,8 +59,6 @@ export interface HostSetup {
   readonly memeDirsFor: (assetRoot: string) => string[];
   /** 软取宿主可选服务 */
   readonly optionalService: (name: string) => unknown;
-  /** 独立模式的碎碎念授权策略 */
-  readonly standaloneAiPolicy: () => StandaloneWhisperPolicy | undefined;
   /** 独立模式的余额凭证；DSH 宿主里是 undefined → 余额走 currentSelection 与 credential store。 */
   readonly standaloneAiBalance: () => StandaloneBalanceAuth | undefined;
   /** 轮询快照 */
@@ -121,7 +118,7 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
    * 软取宿主提供的可选服务（DSH 的 `ctx.get(name, required)` 语义：缺失返回 undefined，不抛）。
    *
    * 不能直接读 `ctx.xxx`：DSH 的 ctx 是严格 getter，读未写进 inject 的服务会抛异常而非返回 undefined
-   * ——独立模式独有的 standaloneAi / shutdownApp 都没进 inject，裸读会让碎碎念 tick 每拍抛错、
+   * ——独立模式独有的 standaloneAi / shutdownApp 都没进 inject，裸读会让余额查询抛错、
    * /quit 回 500 而不是 {canQuit:false}。测试里的 fake ctx 没有 get，回落成属性读取即可。
    */
   const optionalService = (name: string): unknown => {
@@ -129,10 +126,6 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
     if (typeof get === 'function') return get.call(ctx, name, false);
     return (ctx as unknown as Record<string, unknown>)[name];
   };
-
-  /** 独立模式的碎碎念授权策略（可选能力）：DSH 宿主里是 undefined → 回落到只看 pet.whisperEnabled。 */
-  const standaloneAiPolicy = (): StandaloneWhisperPolicy | undefined =>
-    optionalService('standaloneAi') as StandaloneWhisperPolicy | undefined;
 
   /** 独立模式的余额凭证（可选能力）：DSH 宿主里是 undefined → 回落到模型服务商与 credential store。 */
   const standaloneAiBalance = (): StandaloneBalanceAuth | undefined => {
@@ -237,7 +230,6 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
     memesUserRoot,
     memeDirsFor,
     optionalService,
-    standaloneAiPolicy,
     standaloneAiBalance,
     state,
     menuRegistry,

@@ -225,36 +225,17 @@ describe('createChatMemory —— 指定配图的碎碎念', () => {
       rmSync(ws.dir, { recursive: true, force: true });
     }
   });
-  test('kind=whisper 受 voiceWhisperEnabled 管；手动（缺省 kind）不受它管', async () => {
-    const off = poolWorkspace();
-    const offRecords: Array<{ petId: string; leaf: string; data: Record<string, unknown> }> = [];
-    try {
-      await createMemory('一句', off, off.memeDir, { records: offRecords }).publishWhisper(
-        'main',
-        undefined,
-        undefined,
-        'whisper',
-      );
-      assert.equal('voiceTo' in (offRecords[0]?.data ?? {}), false, '开关关着时周期碎碎念不该写 voiceTo');
-
-      await createMemory('一句', off, off.memeDir, { records: offRecords }).publishWhisper('main');
-      assert.equal(offRecords[1]?.data.voiceTo, 'desktop', '手动触发不看那个开关，照常按 display 推导');
-    } finally {
-      rmSync(off.dir, { recursive: true, force: true });
-    }
-
-    const on = tempWorkspace({ voiceWhisperEnabled: true });
-    const onRecords: Array<{ petId: string; leaf: string; data: Record<string, unknown> }> = [];
-    try {
-      await createMemory('一句', on, undefined, { records: onRecords }).publishWhisper(
-        'main',
-        undefined,
-        undefined,
-        'whisper',
-      );
-      assert.equal(onRecords[0]?.data.voiceTo, 'desktop', '开关打开后周期碎碎念照常带 voiceTo');
-    } finally {
-      rmSync(on.dir, { recursive: true, force: true });
+  test('旧版碎碎念播报配置不影响手动请求的播报端', async () => {
+    for (const legacy of [false, true]) {
+      const ws = tempWorkspace({ voiceWhisperEnabled: legacy });
+      const records: Array<{ petId: string; leaf: string; data: Record<string, unknown> }> = [];
+      try {
+        const result = await createMemory('一句', ws, undefined, { records }).publishWhisper('main');
+        assert.equal(result.ok, true);
+        assert.equal(records[0]?.data.voiceTo, 'desktop');
+      } finally {
+        rmSync(ws.dir, { recursive: true, force: true });
+      }
     }
   });
 });

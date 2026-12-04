@@ -12,13 +12,12 @@ export type ChatMemoryInput = {
  * 创建对话与记忆。
  */
 export declare function createChatMemory(deps: ChatMemoryInput): {
-    lastWhisperAt: Map<string, number>;
     memoryPath: string;
     readMemory: () => Promise<Record<string, Record<string, {
         messages: ChatMemoryMessage[];
     }>>>;
     memoryRounds: (conf: Record<string, unknown>) => number;
-    publishWhisper: (petId: string, image?: string, voiceTo?: VoiceTarget, kind?: "whisper" | "manual") => Promise<{
+    publishWhisper: (petId: string, image?: string, voiceTo?: VoiceTarget) => Promise<{
         ok: true;
         text: string;
         image?: string;
@@ -27,7 +26,6 @@ export declare function createChatMemory(deps: ChatMemoryInput): {
         reason: "provider-missing" | "generate-error" | "unknown-pet" | "unknown-image";
         message?: string;
     }>;
-    publishSleepTalk: (petId: string) => Promise<boolean>;
     chatWithPet: (petId: string, text: string, image?: PetImageRef) => Promise<{
         ok: true;
         text: string;

@@ -22,8 +22,7 @@ export type CommandChatInput = {
 /** 注册对话命令；返回的清理函数由 ctx.effect 收集。 */
 export function registerChatCommand(deps: CommandChatInput): void {
   const { ctx, chatWithPet, log, publishWhisper, resolveActivePetId, sleep, sleepRefusalText } = deps;
-  // /chat 斜杠命令：无参数 = 碎碎念一句（手动语义：不受 whisperEnabled 门控，那个字段只关自动
-  // 周期）；有参数 = 正常对话（走 chatWithPet 同一条路径：记忆 + 人设 + 写盘）。
+  // /chat 无参数时手动生成一句碎碎念，有参数时走包含人设与记忆的正常对话。
   // 两个分支都是 fire-and-forget：回执不等模型，文本一律写进 S 的 pets.<id>.say，前端轮询后弹气泡。
   ctx.effect(
     () =>

@@ -38,7 +38,7 @@ function addPet() {
     size: 462,
     display: 'none',
     balanceEnabled: true,
-    whisperEnabled: true,
+    whisperEnabled: false,
     workStatusEnabled: true,
     fixedEnabled: false,
     position: { corner: 'bottom-right', marginX: 40, marginY: 40 },
@@ -106,8 +106,7 @@ function petCard() {
       numberField('pet-margin-x', '水平边距（px）', pet.position.marginX, (value) => { pet.position.marginX = value; }, { step: 1 }),
     ]),
     numberField('pet-margin-y', '垂直边距（px）', pet.position.marginY, (value) => { pet.position.marginY = value; }, { step: 1 }),
-    toggleRow('pet-balance', '余额功能', '开启后这只宠物会在余额变化时播动画并显示气泡。', pet.balanceEnabled !== false, (value) => { pet.balanceEnabled = value; }),
-    toggleRow('pet-whisper', '碎碎念', '按周期让模型生成一句话并播放；不需要就关掉，省调用额度。', pet.whisperEnabled !== false, (value) => { pet.whisperEnabled = value; }),
+    toggleRow('pet-balance', '余额功能', '开启后这只宠物可通过命令查看余额；按需查询。', pet.balanceEnabled !== false, (value) => { pet.balanceEnabled = value; }),
     toggleRow('pet-work', '工作状态联动', '跟随会话状态切换动画与气泡，不调用模型。', pet.workStatusEnabled !== false, (value) => { pet.workStatusEnabled = value; }),
     toggleRow('pet-fixed', '固定不动', '开启后随机链不再抽转向与移动；手动点播与拖拽照常。', pet.fixedEnabled === true, (value) => { pet.fixedEnabled = value; }),
     make('div', { class: 'field' }, [

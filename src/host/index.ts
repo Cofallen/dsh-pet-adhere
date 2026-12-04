@@ -4,12 +4,10 @@
  * @module dsh-pet/src/host/index
  */
 import { createHostSetup } from './plugin/setup.ts';
-import { readAllConfig } from './config.ts';
 import { createHttpRoute, registerHttpRoute } from './plugin/http-route.ts';
 import { registerLifecycle } from './plugin/lifecycle.ts';
 import { registerChatCommand } from './plugin/command-chat.ts';
 import { registerPetCommand } from './plugin/command-pet.ts';
-import { registerLoops } from './plugin/loops.ts';
 import { registerBalanceCommand } from './plugin/command-balance.ts';
 import { registerSessionWatch } from './plugin/session-watch.ts';
 import { createDesktopHelper } from './plugin/desktop-helper.ts';
@@ -41,7 +39,6 @@ export function apply(ctx: any): void {
     configPaths,
     thumbUserRoot,
     memeDirsFor,
-    standaloneAiPolicy,
     standaloneAiBalance,
     state,
     playback,
@@ -74,11 +71,10 @@ export function apply(ctx: any): void {
     scheduleCompletionNotify,
   } = sessionNotify;
   const chatMemory = createChatMemory({ ctx, configPaths, log, memeDirsFor, playback, state, userRoot });
-  const { lastWhisperAt, publishWhisper, publishSleepTalk, chatWithPet, getActivePetId, setActivePetId } = chatMemory;
+  const { publishWhisper, chatWithPet, getActivePetId, setActivePetId } = chatMemory;
 
   const balancePoll = createBalancePoll({ ctx, configPaths, getActivePetId, log, state, standaloneAiBalance });
-  const { effectivePetList, balancePeriodSec, whisperPeriodSec, refreshBalance, resolveActivePetId, petDisplayName } =
-    balancePoll;
+  const { effectivePetList, refreshBalance, resolveActivePetId, petDisplayName } = balancePoll;
 
   // 待办清单：一份用户级数据（不分宠物），落盘在插件数据根；提醒循环与 /todos 路由共用同一个实例。
   const todos = new TodoStore({ file: join(userRoot, TODO_FILE_NAME), log });
@@ -131,31 +127,15 @@ export function apply(ctx: any): void {
 
   registerBalanceCommand({ ctx, effectivePetList, refreshBalance, sleep, sleepRefusalText });
 
-  registerLoops({
-    ctx,
-    balancePeriodSec,
-    configPaths,
-    lastWhisperAt,
-    lock,
-    log,
-    publishWhisper,
-    publishSleepTalk,
-    refreshBalance,
-    sleep,
-    standaloneAiPolicy,
-    whisperPeriodSec,
-  });
-
   registerPetCommand({ ctx, effectivePetList, petDisplayName, resolveActivePetId, setActivePetId });
 
   registerChatCommand({ ctx, chatWithPet, log, publishWhisper, resolveActivePetId, sleep, sleepRefusalText });
 
   // 待办提醒：随插件生命周期起停；锁被第三方持有时由 pickReminderSpeaker 跳过该宠物。
-  // 播报开关现读现用：改配置后下一次提醒即生效，不必重启。
+  // 提醒文字在本地组装并显示，无需语音合成。
   registerTodoReminders({
     ctx,
     effectivePetList,
-    isVoiceTodoEnabled: () => readAllConfig(configPaths).main?.voiceTodoEnabled === true,
     lock,
     log,
     sleep,

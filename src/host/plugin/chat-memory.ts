@@ -16,7 +16,6 @@ import { limitPool, matchMeme, pickMeme, readMemePool } from '../memes.ts';
 import { generateWhisper } from '../whisper.ts';
 import { createMemoryOrphans } from './memory-orphans.ts';
 import { configuredModel } from '../model-selection.ts';
-import { SLEEP_TALK_INSTRUCTION } from '../whisper.ts';
 import { pickVoiceSurface, type VoiceTarget } from '../surface.ts';
 import type { HostSetup } from './setup.ts';
 import type { HostContext } from './context.ts';
@@ -44,10 +43,6 @@ export function createChatMemory(deps: ChatMemoryInput) {
   const { ctx, configPaths, log, memeDirsFor, playback, state, userRoot } = deps;
   // 命令「当前桌宠」（/pet 选择、/chat 使用）：全局单值不分会话；进程内内存，重启回默认第一只
   let activePetId = '';
-
-  // 碎碎念周期调度的「上次生成时刻」（按宠物）：调度拍据此判断到没到点。
-  // 生成结果直接写 S，多端共享同一句由 S 天然保证，不需要第二份缓存。
-  const lastWhisperAt = new Map<string, number>();
 
   // 对话记忆文件（唯一读写方 = 本进程；浏览器/桌面两端都只是客户端 → 同一实例天然共享同一份记忆）。
   // 结构双层：{ <种类桶 assetRoot ?? petId>: { <实例 id>: { messages: ChatMemoryMessage[] } } }
@@ -115,7 +110,7 @@ export function createChatMemory(deps: ChatMemoryInput) {
     return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 5;
   };
 
-  /** 生成并返回某宠物的一句碎碎念（周期调度、菜单手动触发与命令行共用）：人设取它自己的 whisperPrompt，
+  /** 生成并返回某宠物的一句碎碎念（菜单手动触发与命令行共用）：人设取它自己的 whisperPrompt，
    *  没写回落到所属条目；成功写进 S 的 pets.<id>.say——碎碎念 / 命令气泡 / 对话回复在前端是同一条
    *  展示链路，所以共用一个叶子。配图开关开启时从表情包池随机抽 1 张。
    *  失败带回真实 reason（含 unknown-pet / unknown-image），成功带回生成的文本——调用方不必再拉一拍 /state。
@@ -125,14 +120,11 @@ export function createChatMemory(deps: ChatMemoryInput) {
    *  不在池内返回 unknown-image；缺省 = 按开关随机抽或纯文本。
    *  @param voiceTo - 这一句该由哪一端念；缺省按它自己的 display 推导（桌面优先，见 {@link pickVoiceSurface}）。
    *  路由层带 `?surface=` 的会显式传请求面，其余调用点留空即可。
-   *  @param kind - 这次生成的来源：`whisper` = 周期调度，受 `voiceWhisperEnabled` 管；`manual` = 菜单、
-   *  斜杠命令、路由主动触发，不看那个开关（用户主动点的就是这一句）。缺省 `manual`。
    */
   const publishWhisper = async (
     petId: string,
     image?: string,
     voiceTo?: VoiceTarget,
-    kind: 'whisper' | 'manual' = 'manual',
   ): Promise<
     | { ok: true; text: string; image?: string }
     | { ok: false; reason: 'provider-missing' | 'generate-error' | 'unknown-pet' | 'unknown-image'; message?: string }
@@ -142,11 +134,8 @@ export function createChatMemory(deps: ChatMemoryInput) {
     // 宠物可能在「校验那次读」与这里之间被删（配置随时会变，两次读之间就是窗口）：
     // 明确失败、不生成不写 S——写下去就是一只已不存在宠物的幽灵叶子（常驻到进程重启）。
     if (!found) return { ok: false, reason: 'unknown-pet', message: '没有这只桌宠：' + petId };
-    // 调用方没指定就按这只宠物自己的 display 推（桌面优先）。规则只写在这一处，
-    // 周期调度、斜杠命令这些调用点不必各算一遍。周期碎碎念另外受自己的开关管：
-    // 关掉就不写 voiceTo（叶子不带这个键 = 谁都不念），气泡照旧弹。
-    const whisperVoiceOn = cfg.main?.voiceWhisperEnabled === true;
-    const target = kind === 'whisper' && !whisperVoiceOn ? undefined : (voiceTo ?? voiceTargetFor(found.pet));
+    // 手动触发没指定请求面时，按宠物当前显示位置决定由哪端播报。
+    const target = voiceTo ?? voiceTargetFor(found.pet);
     const system = petSystemPrompt(found);
     // 池只算一次：点名的图与随机抽图共用同一份（含文件存在性判定）。
     const pool = readMemePool(found.conf.memes, memeDirsFor(found.entry));
@@ -187,34 +176,6 @@ export function createChatMemory(deps: ChatMemoryInput) {
     );
     // 文本随返回值带出，且与刚写进叶子的是同一个变量：两条出口给同一份文本，不是一个真相两个版本
     return { ok: true, text: result.text, ...(result.image ? { image: result.image } : {}) };
-  };
-
-  /** 生成并写一句梦话：system 只用人设，功能指令在 whisper（与碎碎念同属代码常量）；不配图、不念、不换动画。
-   *  睡着时「换动画」本身就是打扰，所以写 `say` 显式 `anim: false`，也不写 `voiceTo`。
-   *  @returns 是否真的生成并写进了 S；失败只留一行日志，调度下一拍再试。 */
-  const publishSleepTalk = async (petId: string): Promise<boolean> => {
-    const cfg = readAllConfig(configPaths);
-    const found = findPetInstance(cfg, petId);
-    if (!found) return false;
-    const system = petSystemPrompt(found);
-    const result = await generateWhisper(ctx, {
-      system,
-      preferred: configuredModel(found.conf, 'whisperModel'),
-      instruction: SLEEP_TALK_INSTRUCTION,
-    });
-    if (!result.ok) {
-      log.warn(
-        '[dsh-pet] 梦话生成失败 pet=' +
-          petId +
-          ' reason=' +
-          result.reason +
-          (result.message ? ' ' + result.message : ''),
-      );
-      return false;
-    }
-    state.writePet(petId, 'say', { text: result.text, anim: false });
-    log.info(`[dsh-pet] 梦话生成成功 pet=${petId}，${result.text.length} 字`);
-    return true;
   };
 
   /** 与某只宠物对话：截取最近记忆 → 生成回复 → 写入记忆 → 写进 S 的 pets.<id>.say。
@@ -366,12 +327,10 @@ export function createChatMemory(deps: ChatMemoryInput) {
     activePetId = id;
   };
   return {
-    lastWhisperAt,
     memoryPath,
     readMemory,
     memoryRounds,
     publishWhisper,
-    publishSleepTalk,
     chatWithPet,
     deleteHistory,
     orphanHistory,

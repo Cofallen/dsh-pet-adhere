@@ -138,7 +138,7 @@ async function run(logger: StandaloneLogger, options: { port: number }): Promise
       ? '  桌面小窗    0 只：display 需要 desktop 或 both 才会出现透明小窗（服务仍在运行）'
       : `  桌面小窗    ${desktopVisible.length} 只`,
     ai.isReady()
-      ? '  AI          本机 API 已启用；自动碎碎念遵循设置页开关'
+      ? '  AI          本机 API 已启用；主动对话或手动碎碎念时会调用模型'
       : '  AI          未配置或未启用，不发送模型请求；右键“打开 AI 设置”后在本机填写',
     ai.getSettings().balanceProvider
       ? `  余额        已选 ${ai.getSettings().balanceProvider}，设置页点「查询余额」取数`

@@ -23,8 +23,6 @@ export interface TodoReminderTickDeps {
     now?: () => number;
     /** 是否有端在线（长轮询在挂）。没有就不提醒：写进 S 也没人看见，还白白推进了排期。 */
     hasListener?: () => boolean;
-    /** 待办播报开关（成品配置的 `main.voiceTodoEnabled`）：关着就不写 `voiceTo`，只弹气泡。 */
-    isVoiceTodoEnabled: () => boolean;
 }
 /** 提醒循环的输入。 */
 export type TodoReminderInput = {
@@ -32,7 +30,7 @@ export type TodoReminderInput = {
     ctx: HostContext;
     /** 当前挂着长轮询的端数量：>0 表示有人能看到这次提醒。 */
     waiterCount: () => number;
-} & Pick<PetLookup, 'lock'> & Pick<PetLookup, 'sleep'> & Pick<TodoReminderTickDeps, 'todos' | 'effectivePetList' | 'state' | 'log' | 'isVoiceTodoEnabled'>;
+} & Pick<PetLookup, 'lock'> & Pick<PetLookup, 'sleep'> & Pick<TodoReminderTickDeps, 'todos' | 'effectivePetList' | 'state' | 'log'>;
 /**
  * 挑一个承担这次提醒的宠物：优先网页端可见的，其次桌面端；被第三方占用的跳过。
  *

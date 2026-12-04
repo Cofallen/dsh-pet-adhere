@@ -27,7 +27,7 @@ export interface StandaloneAiPublicSettings {
   balanceProvider: (typeof BALANCE_PROVIDERS)[number];
   /** 兼容旧配置文件的遗留字段，已不参与任何调度；保留只为让旧文件继续通过 strict 校验。 */
   automaticWhispers: boolean;
-  /** 兼容旧配置文件的遗留字段；碎碎念周期唯一来源是宠物配置的 `eventsRefreshSec.whisper`。 */
+  /** 兼容旧配置文件的遗留字段；当前版本不按此字段调度。 */
   whisperIntervalSec: number;
   /** 单次回复的输出上限（写入请求的 max_tokens）；页面不再暴露，沿用已存值或默认值。 */
   maxTokens: number;

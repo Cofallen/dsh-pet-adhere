@@ -9,16 +9,24 @@ DeepSeek Harness 的独立桌宠插件，基于 [PC2005-cloud/dsh-pet v0.4.3](ht
 
 单击播放回应动画和台词，双击切换台词。右键可打开设置和对话记录，设置支持动作倍率、工作气泡开关和文字放大。
 
+## 额度
+
+插件待机、睡觉、播放本地动画和显示 DSH 工作步骤时均不发起模型请求。只有主动发起桌宠对话或选择「碎碎念」才调用模型，费用取决于所选服务商。余额在手动查询时读取，待办提醒通过本地文字气泡显示。
+
+旧配置中的 `whisperEnabled`、`eventsRefreshSec`、`voiceWhisperEnabled` 和 `voiceTodoEnabled` 可保留，升级后这些字段不会恢复后台请求。
+
 ## 安装
 
 已在 Linux/X11 的 DSH 0.2.1-rc.2 验证。需要桌面图形会话；上游 [Electron 安装说明](https://github.com/PC2005-cloud/dsh-pet/blob/v0.4.3/INSTALL.md) 包含其他平台的准备步骤。桌面边界遵循系统为普通窗口划定的可用区域。
 
 同一 profile 应只启用一个桌宠插件。若该 profile 装过原版，请先用 DSH 的插件页移除原版。配置和对话数据沿用 `$DSH_HOME/dsh-pet`，已有自定义角色的 `display` 可设为 `desktop`。
 
+安装到 `web` profile 后，插件代码在 `$DSH_HOME/profiles/web/node_modules/dsh-pet-desktop-only`。DSH 默认使用 `~/.dsh`，用户配置在 `$DSH_HOME/dsh-pet/main-config.jsonc`。
+
 从打包产物安装并重开对应的 DSH 进程。
 
 ```bash
-dsh plugin --profile web add /path/to/dsh-pet-desktop-only-0.1.1.tgz
+dsh plugin --profile web add /path/to/dsh-pet-desktop-only-0.1.2.tgz
 ```
 
 ## 构建与提交
