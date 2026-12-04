@@ -1,0 +1,129 @@
+{
+  "name": "dsh-pet-desktop-only",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness 全局桌宠，支持侧边吸附、工作步骤、对话记录和动作倍率设置。",
+  "icon": "assets/logo.png",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "desktop-pet",
+    "pet",
+    "floating-widget",
+    "cordis"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "bin": {
+    "dsh-pet-desktop-only": "lib/standalone.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "assets/webm",
+    "runtime/electron-helper",
+    "assets/pic",
+    "assets/memes",
+    "assets/sound",
+    "assets/config.jsonc",
+    "assets/logo.png",
+    "scripts/ensure-electron.mjs",
+    "cordis.patch.yml",
+    "ASSET-LICENSE.md"
+  ],
+  "scripts": {
+    "bundle": "tsdown",
+    "build:desktop-core": "node scripts/build-desktop-core.mjs",
+    "watch": "tsdown --watch",
+    "ensure:electron": "node scripts/ensure-electron.mjs",
+    "start:desktop": "node scripts/start-desktop.mjs",
+    "standalone": "node lib/standalone.js",
+    "start:app": "node scripts/start-app.mjs",
+    "dist": "node scripts/dist.mjs",
+    "dev:mock": "node scripts/dev/mock-server.mjs",
+    "dev:subpath": "node scripts/dev/subpath-proxy.mjs",
+    "build": "node scripts/prepare.js",
+    "prepack": "npm run build && npm run typecheck && npm run lint && npm run check:cycles && npm run check:runtime && npm run format:check && node scripts/prepack-check.js && npm run check:openapi",
+    "check:openapi": "node scripts/check-openapi.mjs",
+    "test": "node --experimental-strip-types --import ./scripts/test-register.mjs --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "types": "node scripts/gen-types.mjs",
+    "lint": "eslint .",
+    "check:cycles": "node scripts/check-import-cycles.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:ui": "node --test scripts/tests/*.test.mjs",
+    "check:runtime": "eslint --config eslint.runtime.config.js runtime/electron-helper"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@andresaya/edge-tts": "^1.9.1",
+    "@anthropic-ai/sdk": "0.135.0",
+    "@electron-internal/extract-zip": "^1.0.5",
+    "@electron/get": "^5.1.0",
+    "openai": "7.39.0",
+    "zod": "4.6.7"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "profile": "web"
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.2.1-rc.2": "compatible"
+      }
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.4",
+    "@deepseek-ai/dsh-agent-default-model": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-client-connection": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-commands": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-credentials": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-home-paths": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-host-webserver": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-llm": "^0.2.0-rc.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.2.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "electron-builder": "^26.15.3",
+    "eslint": "^10.9.0",
+    "eslint-plugin-jsdoc": "^65.4.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "js-yaml": "^5.4.2",
+    "playwright": "1.63.0",
+    "prettier": "^3.9.6",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "rolldown": "1.0.0-beta.7",
+    "tsdown": "^0.8.0",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.67.0"
+  },
+  "upstream": {
+    "name": "dsh-pet",
+    "url": "https://github.com/PC2005-cloud/dsh-pet",
+    "tag": "v0.4.3",
+    "commit": "1684a81d6c27d1f2a0af9a86f0997d401a9facf1"
+  }
+}
